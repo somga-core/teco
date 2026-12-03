@@ -67,7 +67,7 @@ to build images.c example you need to run just "make images" or
 
 GOALS AND TODO
 
-In ./GOALS there are things on which we need to improve (Compared to
+In ./GOALS there are things on which we need to improve (compared to
 legacy TeCo version)
 
 In ./TODO there is a project roadmap
