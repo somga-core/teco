@@ -33,8 +33,8 @@ Here are graphics libs with wich TeCo can natively work:
 
 QUICK START
 
-To use TeCo you just need to copy-pase ./teco.h file into your project's
-directory
+To use TeCo you just need to copy-pase ./teco.h file into your
+project's directory
 
 Then you can read ./examples to see use of some functions:
 
