@@ -1,19 +1,76 @@
-TeCo
+&&&&&&      %%%
+& && & ##  %% %%  @@@
+  &&  #### %%    @@ @@
+  &&  ##   %% %% @@ @@
+  &&   ##   %%%   @@@ 
 
 WHAT IS THIS?
 
 TeCo (Terminal core) is a onefile C tool that helps with creating
 ASCII-styled games with different graphics libraries
 
+More precisely it provides:
+
+ - Functions to create and draw on 2D arrays of characters (so called
+   TeCo images)
+
+ - Ability to store in TeCo image not only symbols themselves, but also
+   colors and effects (they are something like fragment shaders, except
+   they are calculated per-symbol an a CPU)
+
+ - Functions to blit TeCo images on a screen / texture that is provided
+   by a graphics library
+
 SUPPORTED LIBRARIES
 
-Here are libs that are supproted:
+Here are graphics libs with wich TeCo can natively work:
 
  - SDL2: https://libsdl.org
 
  - Raylib: https://raylib.com
 
  - Ncurses: https://invisible-island.net/ncurses
+
+QUICK START
+
+To use TeCo you just need to copy-pase ./teco.h file into your project's
+directory
+
+Then you can read ./examples to see use of some functions:
+
+ - images.c shows manupulations with images
+ 
+ - palette.c shows manupulations with palette
+
+ - waves.c shows Raylib integration and effect system
+ 
+ - ship.c shows SDL2 integration and effect system
+ 
+ - painting.c shows Ncurses integration
+
+To learn more you can read docs embedded in a headder file
+
+BUILD EXAMPLES
+
+To build an example you need to:
+
+ - On Linux run in console "make FILE=example_name graphics_lib". E.g.
+   to build ship.c example you need to run "make FILE=ship sdl2"
+
+ - On Windows run in console ".\make.bat example_name graphics_lib"
+   E.g. to build ship.c example you need to run "make ship sdl2"
+
+Graphics libs are: "sdl2", "ncurses", "ncursesw", "raylibx11" or
+nothing if you need to build an example without a graphics lib. E.g.
+to build images.c example you need to run just "make images" or
+"make FILE=images"
+
+GOALS AND TODO
+
+In ./GOALS there are things on which we need to improve (Compared to
+legacy TeCo version)
+
+In ./TODO there is a project roadmap
 
 CREDITS
 
