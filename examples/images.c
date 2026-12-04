@@ -34,7 +34,9 @@ int main(int argc, char *argv[]) {
 	teco_image primitives = teco_image_create(3, 40, 20);
 
 	teco_image_fill(&primitives, TECO_SCE, "\"^'");
+
 	teco_image_rect(&primitives, TECO_SCE, "@#$", 9, 5, -100, 100);
+	
 	teco_image_hcircle(&primitives, TECO_SCE, "*&!", 15, 4, 4);
 	teco_image_circle(&primitives, TECO_SCE, "*&!", 27, 4, 4);
 	teco_image_circle(&primitives, TECO_SCE, "*&!", 39, 11, 6);
