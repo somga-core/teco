@@ -30,8 +30,6 @@ Here are things about which we are not totaly sure about:
  - Change all types to more memory-economic (no way you would want to
    make an image with width of 4 billion symbols)
 
- - Turn palettes, caches and bulbs into hashmaps
-
  - Effect drawing optimizations (Pre-calculating effects which only
    depend on one or less dimentions)
 
