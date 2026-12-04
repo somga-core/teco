@@ -39,9 +39,7 @@ int main(int argc, char *argv[]) {
 	teco_image_circle(&primitives, TECO_SCE, "*&!", 27, 4, 4);
 	teco_image_circle(&primitives, TECO_SCE, "*&!", 39, 11, 6);
 
-	int rx = 7, ry = 4;
-	
-	teco_image_elipse(&primitives, TECO_SCE, "@@@", 22, 14, rx, ry);
+	teco_image_elipse(&primitives, TECO_SCE, "@@@", 22, 14, 7, 4);
 	
 	teco_image_line(&primitives, TECO_C, "a", 0, 19, 39, 0);
 	teco_image_line(&primitives, TECO_C, "b", 10, 19, 39, 0);
