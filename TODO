@@ -14,8 +14,6 @@ Here are things that are not yet implemented:
 
  - Ncursesw integration
 
- - Ability to draw squashed circles
-
  - Algorithm optimizations
 
  - Documentation embedded in a header and comments in examples

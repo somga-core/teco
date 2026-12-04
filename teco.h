@@ -63,6 +63,8 @@ void teco_image_rect(teco_image* image, unsigned char layers, char* characters, 
 void teco_image_hrect(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2);
 void teco_image_circle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius);
 void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius);
+void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry);
+void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry);
 void teco_image_fill(teco_image* image, unsigned char layers, char* characters);
 
 void teco_image_print(teco_image* image, unsigned char layers);
@@ -290,7 +292,7 @@ void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layer
 		y + ((long) image->height) <= 0
 	) return;
 
-	unsigned image_xl = 0, image_xr = 0, canvas_x = 0;
+	unsigned image_xl = 0, image_rx = 0, canvas_x = 0;
 	unsigned image_yu = 0, image_yd = 0, canvas_y = 0;
 
 	// Crop x
@@ -300,9 +302,9 @@ void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layer
 		canvas_x = x;
 
 	if (x + image->width > canvas->width)
-		image_xr = canvas->width - x;
+		image_rx = canvas->width - x;
 	else
-		image_xr = image->width;
+		image_rx = image->width;
 
 	// Crop y
 	if (y < 0)
@@ -318,7 +320,7 @@ void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layer
 	// Plot
 	TECO_FOR_LAYERS(layers, layer) {
 		for (unsigned dy = image_yu; dy < image_yd; dy++) {
-			for (unsigned dx = image_xl; dx < image_xr; dx++) {
+			for (unsigned dx = image_xl; dx < image_rx; dx++) {
 				char character = teco_image_get(image, layer, dx, dy);
 
 				if (character != '\0')
@@ -346,6 +348,7 @@ int teco_image_get_in_bounds(teco_image* image, long x, long y) {
 	return x >= 0 && y >= 0 && x < image->width && y < image->height;
 }
 
+// WARNING: awful algorithm implementation
 void teco_image_line(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2) {
 	long long_lenght = x2 - x1;
 	long short_lenght = y2 - y1;
@@ -406,6 +409,7 @@ void teco_image_rect(teco_image* image, unsigned char layers, char* characters, 
 				teco_image_set(image, layer, characters[char_index], x, y);
 }
 
+// WARNING: awful algorithm implementation
 void teco_image_hrect(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2) {
 	if (x1 > x2) TECO_SWAP(long, x1, x2)
 
@@ -439,37 +443,43 @@ void teco_image_hrect(teco_image* image, unsigned char layers, char* characters,
 			teco_image_set(image, layer, characters[char_index], x, y2);
 }
 
+// WARNING: awful algorithm implementation
 void teco_image_circle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius) {
-	for (long i = 0; i <= radius / TECO_SQRT_2 + 1; ++i) {
-		long max_j = sqrt(radius * radius - i * i);
-		
+	for (long i = 0; i <= radius; ++i) {
+		long max_j = sqrt(radius * radius - i * i) + .5;
+
+		// Draw solid part without mirroring to y
 		for (long j = 0; j <= max_j; ++j)
 			for (char im = -1; im < 3; im += 2) {
 				for (char jm = -1; jm < 3; jm += 2) {
-					// Grossy looking
 					long dx = x + im * i;
 					long dy = y + jm * j;
 					if (teco_image_get_in_bounds(image, dx, dy))
 						TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 							teco_image_set(image, layer, characters[char_index], dx, dy);
-
-					dx = x + jm * j;
-					dy = y + im * i;
-					if (teco_image_get_in_bounds(image, dx, dy))
-						TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
-							teco_image_set(image, layer, characters[char_index], dx, dy);
 				}
 			}
+
+		// Draw outline without mirroring to x to fix shape
+		for (char im = -1; im < 3; im += 2) {
+			for (char jm = -1; jm < 3; jm += 2) {
+				long dx = x + im * max_j;
+				long dy = y + jm * i;
+				if (teco_image_get_in_bounds(image, dx, dy))
+					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
+						teco_image_set(image, layer, characters[char_index], dx, dy);
+			}
+		}
 	}
 }
 
+// WARNING: awful algorithm implementation
 void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius) {
-	for (long i = 0; i <= radius / TECO_SQRT_2 + 1; ++i) {
+	for (long i = 0; i <= radius / TECO_SQRT_2 + .5; ++i) {
 		long j = sqrt(radius * radius - i * i) + .5;
 
 		for (char im = -1; im < 3; im += 2) {
 			for (char jm = -1; jm < 3; jm += 2) {
-				// Grossy looking
 				long dx = x + im * i;
 				long dy = y + jm * j;
 				if (teco_image_get_in_bounds(image, dx, dy))
@@ -478,6 +488,71 @@ void teco_image_hcircle(teco_image* image, unsigned char layers, char* character
 					
 				dx = x + jm * j;
 				dy = y + im * i;
+				if (teco_image_get_in_bounds(image, dx, dy))
+					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
+						teco_image_set(image, layer, characters[char_index], dx, dy);
+			}
+		}
+	}
+}
+
+// WARNING: awful algorithm implementation
+void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry) {
+	// Draw solid part by walking along x
+	for (long i = 0; i <= rx; ++i) {
+		long max_j = sqrt(rx * rx - i * i) * ry / rx + .5;
+
+		for (long j = 0; j <= max_j; ++j)
+			for (char im = -1; im < 3; im += 2) {
+				for (char jm = -1; jm < 3; jm += 2) {
+					long dx = x + im * i;
+					long dy = y + jm * j;
+					if (teco_image_get_in_bounds(image, dx, dy))
+						TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
+							teco_image_set(image, layer, characters[char_index], dx, dy);
+				}
+			}
+	}
+	
+	// Draw outline by walking along y to fix shape
+	for (long i = 0; i <= ry; ++i) {
+		long j = sqrt(ry * ry - i * i) * rx / ry + .5;
+
+		for (char im = -1; im < 3; im += 2) {
+			for (char jm = -1; jm < 3; jm += 2) {
+				long dx = x + im * j;
+				long dy = y + jm * i;
+				if (teco_image_get_in_bounds(image, dx, dy))
+					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
+						teco_image_set(image, layer, characters[char_index], dx, dy);
+			}
+		}
+	}
+}
+
+// WARNING: awful algorithm implementation
+void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry) {
+	for (long i = 0; i <= rx; ++i) {
+		long j = sqrt(rx * rx - i * i) * ry / rx + .5;
+
+		for (char im = -1; im < 3; im += 2) {
+			for (char jm = -1; jm < 3; jm += 2) {
+				long dx = x + im * i;
+				long dy = y + jm * j;
+				if (teco_image_get_in_bounds(image, dx, dy))
+					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
+						teco_image_set(image, layer, characters[char_index], dx, dy);
+			}
+		}
+	}
+	
+	for (long i = 0; i <= ry; ++i) {
+		long j = sqrt(ry * ry - i * i) * rx / ry + .5;
+
+		for (char im = -1; im < 3; im += 2) {
+			for (char jm = -1; jm < 3; jm += 2) {
+				long dx = x + im * j;
+				long dy = y + jm * i;
 				if (teco_image_get_in_bounds(image, dx, dy))
 					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 						teco_image_set(image, layer, characters[char_index], dx, dy);

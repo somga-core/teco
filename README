@@ -36,7 +36,14 @@ QUICK START
 To use TeCo you just need to copy-pase ./teco.h file into your
 project's directory
 
-Then you can read ./examples to see use of some functions:
+Then you can check out ./examples to see use of some functions. More
+details about them are in "EXAMPLES" section of ./README
+
+To learn more you can read docs embedded in a headder file
+
+EXAMPLES
+
+List of all the examples:
 
  - images.c shows manupulations with images
  
@@ -47,10 +54,6 @@ Then you can read ./examples to see use of some functions:
  - ship.c shows SDL2 integration and effect system
  
  - painting.c shows Ncurses integration
-
-To learn more you can read docs embedded in a headder file
-
-BUILD EXAMPLES
 
 To build an example you need to:
 
