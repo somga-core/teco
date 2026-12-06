@@ -67,6 +67,7 @@ void teco_image_circle(teco_image* image, unsigned char layers, char* characters
 void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned radius);
 void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned rx, unsigned ry);
 void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned rx, unsigned ry);
+void teco_image_text(teco_image* image, unsigned char layer, char* text, int x, int y);
 void teco_image_fill(teco_image* image, unsigned char layers, char* characters);
 
 void teco_image_print(teco_image* image, unsigned char layers);
@@ -559,6 +560,48 @@ void teco_image_helipse(teco_image* image, unsigned char layers, char* character
 						teco_image_set(image, layer, characters[char_index], dx, dy);
 			}
 		}
+	}
+}
+
+void teco_image_text(teco_image* image, unsigned char layer, char* text, int x, int y) {
+	if (x >= (long) image->width) return;
+	if (y >= (long) image->height) return;
+	
+	int dx = x;
+	int dy = y;
+	char* buffer = text;
+
+	/* This approach is cool and smart
+	while (dy < 0 && *buffer != '\0') {
+		if (*buffer == '\n') ++dy;
+		++buffer;
+	}
+
+	while (dy < (long) image->height && *buffer != '\0') {
+		while (dx < 0 && *buffer != '\0' && *buffer != '\n') {
+			++dx; ++buffer;
+		}
+
+		while (dx < (long) image->width && *buffer != '\0' && *buffer != '\n') {
+			teco_image_set(image, layer, *buffer, dx, dy);
+			++dx; ++buffer;
+		}
+
+		dx = x; ++dy;
+		if (*buffer == '\n') ++buffer;
+	} */
+
+	// But isn't this still more optimized?
+	while (*buffer != '\0' && dy < (long) image->height) {
+		if (*buffer == '\n') {
+			++dy; dx = x;
+		} else {
+			if (teco_image_get_in_bounds(image, dx, dy))
+				teco_image_set(image, layer, *buffer, dx, dy);
+			++dx;
+		}
+
+		++buffer;
 	}
 }
 
