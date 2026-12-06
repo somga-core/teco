@@ -401,7 +401,6 @@ void teco_image_rect(teco_image* image, unsigned char layers, char* characters, 
 	if (x2 >= image->width) x2 = image->width - 1;
 	if (y1 < 0) y1 = 0;
 	if (y2 >= image->height) y2 = image->height - 1;
-
 	
 	TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 		for (unsigned y = y1; y <= y2; y++)

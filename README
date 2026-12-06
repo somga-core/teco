@@ -1,8 +1,8 @@
-&&&&&&       %%%
-& && & ###  %% %%  @@@
-  &&  ##### %%    @@ @@
-  &&  ##    %% %% @@ @@
-  &&   ###   %%%   @@@
+&&&&&&      %%%
+& && & ##  %% %%  @@@
+  &&  #### %%    @@ @@
+  &&  ##   %% %% @@ @@
+  &&   ##   %%%   @@@
 
 WHAT IS THIS?
 
@@ -60,7 +60,7 @@ To build an example you need to:
  - On Linux run in console "make FILE=example_name graphics_lib". E.g.
    to build ship.c example you need to run "make FILE=ship sdl2"
 
- - On Windows run in console ".\make.bat example_name graphics_lib"
+ - On Windows run in console ".\make.bat example_name graphics_lib".
    E.g. to build ship.c example you need to run "make ship sdl2"
 
 Graphics libs are: "sdl2", "ncurses", "ncursesw", "raylibx11" or
