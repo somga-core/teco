@@ -61,7 +61,8 @@ int main(int argc, char *argv[]) {
 	teco_image_hrect(&primitives, TECO_S, "&", 15, 7, 20, 12);
 	teco_image_hrect(&primitives, TECO_S, "!", 100, 100, 100, 100);
 
-	teco_image_text(&primitives, TECO_E, "Funny text\nthat goes\nout of bounds!", -1, 18);
+	teco_image_text(&primitives, TECO_C, "Funny text\nthat goes Lorem ipsum dolor sit amet, consectetur adipiscing elit\nout of bounds!", 0, 18);
+	teco_image_text(&primitives, TECO_E, "Funny text\nthat goes\ninto bounds!", 0, -2);
 
 	printf("primitives:\n");
 	teco_image_print(&primitives, TECO_SCE);
