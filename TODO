@@ -18,7 +18,7 @@ Here are things that are not yet implemented:
 
  - Documentation embedded in a header and comments in examples
 
- - Sane name for a fucking bulb
+ - Sane name for a fucking shader
 
 Here are things about which we are not totaly sure about:
 
@@ -36,7 +36,7 @@ Here are things about which we are not totaly sure about:
  - Effect arguments as a separate layer or some other improvment of
    effects system in a similar way
 
- - Condence similar functions that manipulate palette, cache and bulb
-   and overall add more macros that do repeating things
+ - Condence similar functions that manipulate palette, cache and
+   shader and overall add more macros that do repeating things
 
- - Add function to delete only one element from palette and bulb
+ - Add function to delete only one element from palette and shader

@@ -48,10 +48,10 @@ int main(int argc, char *argv[]) {
 
 	SDL_Rect window_rect = {0, 0, 0, 0};
 
-	teco_bulb bulb = teco_bulb_create();
-	teco_bulb_set(&bulb, '#', &effect_wave);
-	teco_bulb_set(&bulb, '/', &effect_ship);
-	teco_bulb_set(&bulb, '+', &effect_blink);
+	teco_shader shader = teco_shader_create();
+	teco_shader_set(&shader, '#', &effect_wave);
+	teco_shader_set(&shader, '/', &effect_ship);
+	teco_shader_set(&shader, '+', &effect_blink);
 
 	while (run) {
 		while (SDL_PollEvent(&event) != 0) {
@@ -64,7 +64,7 @@ int main(int argc, char *argv[]) {
 
 		SDL_GetWindowSize(window, &window_rect.w, &window_rect.h);
 
-		teco_image_draw(&image, &palette, &bulb, renderer, &cache, window_rect, font, SDL_GetTicks());
+		teco_image_draw(&image, &palette, &shader, renderer, &cache, window_rect, font, SDL_GetTicks());
 
 		SDL_RenderPresent(renderer);
 

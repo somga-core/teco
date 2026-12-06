@@ -25,6 +25,8 @@
 #define TECO_SQRT_2 1.41421
 #define TECO_SWAP(type, a, b) {type tmp = a; a = b; b = tmp;}
 
+#define TECO_TO_LAYERS(layer_count) (TECO_ALL & (unsigned) (pow(TECO_LAYER_MASK + 1, layer_count) - 1))
+
 #define TECO_FOR_LAYERS(layers, layer) for ( \
 	unsigned char layer, shifted = layers; \
 	(layer = shifted & TECO_LAYER_MASK) != 0; \
@@ -52,19 +54,19 @@ void teco_image_resize(teco_image* image, unsigned char new_layer_count, unsigne
 
 void teco_image_export(teco_image* image, char* path, char space_symbol);
 
-void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layers, long x, long y);
+void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layers, int x, int y);
 
 char teco_image_get(teco_image* image, unsigned char layer, unsigned x, unsigned y);
 void teco_image_set(teco_image* image, unsigned char layer, char character, unsigned x, unsigned y);
-int teco_image_get_in_bounds(teco_image* image, long x, long y);
+int teco_image_get_in_bounds(teco_image* image, int x, int y);
 
-void teco_image_line(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2);
-void teco_image_rect(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2);
-void teco_image_hrect(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2);
-void teco_image_circle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius);
-void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius);
-void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry);
-void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry);
+void teco_image_line(teco_image* image, unsigned char layers, char* characters, int x1, int y1, int x2, int y2);
+void teco_image_rect(teco_image* image, unsigned char layers, char* characters, int x1, int y1, int x2, int y2);
+void teco_image_hrect(teco_image* image, unsigned char layers, char* characters, int x1, int y1, int x2, int y2);
+void teco_image_circle(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned radius);
+void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned radius);
+void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned rx, unsigned ry);
+void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned rx, unsigned ry);
 void teco_image_fill(teco_image* image, unsigned char layers, char* characters);
 
 void teco_image_print(teco_image* image, unsigned char layers);
@@ -117,19 +119,19 @@ unsigned short teco_palette_get_index(teco_palette* palette, char character);
 void teco_palette_get_color(teco_palette* palette, unsigned short index, unsigned char* red, unsigned char* green, unsigned char* blue);
 
 typedef void (*teco_effect) (float*, float*, float*, float*, unsigned, unsigned, va_list args);
-typedef struct teco_bulb {
+typedef struct teco_shader {
 	unsigned char indices[256];
 	teco_effect* effects;
 	unsigned short size;
-} teco_bulb;
+} teco_shader;
 
-teco_bulb teco_bulb_create();
-void teco_bulb_delete(teco_bulb* bulb);
+teco_shader teco_shader_create();
+void teco_shader_delete(teco_shader* shader);
 
-void teco_bulb_set(teco_bulb* bulb, char character, teco_effect effect);
+void teco_shader_set(teco_shader* shader, char character, teco_effect effect);
 
-unsigned short teco_bulb_get_index(teco_bulb* bulb, char character);
-teco_effect teco_bulb_get_effect(teco_bulb* bulb, unsigned short index);
+unsigned short teco_shader_get_index(teco_shader* shader, char character);
+teco_effect teco_shader_get_effect(teco_shader* shader, unsigned short index);
 
 typedef struct teco_cache {
 	unsigned char indices[256];
@@ -147,11 +149,11 @@ TECO_TEXTURE teco_cache_get_texture(teco_cache* cache, unsigned short index);
 
 #if defined(TECO_SDL2)
 
-void teco_image_draw(teco_image* image, teco_palette* palette, teco_bulb* bulb, SDL_Renderer* renderer, teco_cache* cache, TECO_RECT draw_rect, TTF_Font* font, ...);
+void teco_image_draw(teco_image* image, teco_palette* palette, teco_shader* shader, SDL_Renderer* renderer, teco_cache* cache, TECO_RECT draw_rect, TTF_Font* font, ...);
 
 #elif defined(TECO_RAYLIB)
 
-void teco_image_draw(teco_image* image, teco_palette* palette, teco_bulb* bulb, teco_cache* cache, TECO_RECT draw_rect, Font font, ...);
+void teco_image_draw(teco_image* image, teco_palette* palette, teco_shader* shader, teco_cache* cache, TECO_RECT draw_rect, Font font, ...);
 
 #endif
 
@@ -176,7 +178,7 @@ teco_image teco_image_create(unsigned char layer_count, unsigned width, unsigned
 
 	image.data = malloc(width * height * layer_count);
 
-	teco_image_fill(&image, TECO_ALL & (unsigned) (pow(TECO_LAYER_MASK + 1, layer_count) - 1), TECO_DEFAULT_FILL);
+	teco_image_fill(&image, TECO_TO_LAYERS(layer_count), TECO_DEFAULT_FILL);
 
 	return image;
 }
@@ -233,7 +235,7 @@ teco_image teco_image_import(char* path, unsigned char layer_count) {
 		}
 	}
 
-teco_image_import_end:
+	teco_image_import_end:
 	fclose(file_stream);
 	return image;
 }
@@ -251,7 +253,7 @@ void teco_image_resize(teco_image* image, unsigned char new_layer_count, unsigne
 	unsigned char copy_layer_count = new_layer_count;
 	if (copy_layer_count > image->layer_count) copy_layer_count = image->layer_count;
 
-	teco_image_apply(&new_image, image, TECO_ALL & (unsigned) (pow(TECO_LAYER_MASK + 1, copy_layer_count) - 1), 0, 0);
+	teco_image_apply(&new_image, image, TECO_TO_LAYERS(copy_layer_count), 0, 0);
 
 	teco_image_delete(image);
 
@@ -284,12 +286,12 @@ void teco_image_export(teco_image* image, char* path, char space_symbol) {
 	fclose(file_stream);
 }
 
-void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layers, long x, long y) {
+void teco_image_apply(teco_image* canvas, teco_image* image, unsigned char layers, int x, int y) {
 	if (
-		x >= (long) canvas->width ||
-		y >= (long) canvas->height ||
-		x + ((long) image->width) <= 0 ||
-		y + ((long) image->height) <= 0
+		x >= canvas->width ||
+		y >= canvas->height ||
+		(long) x + image->width <= 0 ||
+		(long) y + image->height <= 0
 	) return;
 
 	unsigned image_xl = 0, image_rx = 0, canvas_x = 0;
@@ -344,19 +346,19 @@ void teco_image_set(teco_image* image, unsigned char layer, char character, unsi
 	image->data[image->width * image->height * (layer - 1) + image->width * y + x] = character;
 }
 
-int teco_image_get_in_bounds(teco_image* image, long x, long y) {
-	return x >= 0 && y >= 0 && x < image->width && y < image->height;
+int teco_image_get_in_bounds(teco_image* image, int x, int y) {
+	return x >= 0 && y >= 0 && x < (long) image->width && y < (long) image->height;
 }
 
 // WARNING: awful algorithm implementation
-void teco_image_line(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2) {
-	long long_lenght = x2 - x1;
-	long short_lenght = y2 - y1;
+void teco_image_line(teco_image* image, unsigned char layers, char* characters, int x1, int y1, int x2, int y2) {
+	int long_lenght = x2 - x1;
+	int short_lenght = y2 - y1;
 
 	char plot_along_x = 1;
 
-	if (labs(long_lenght) < labs(short_lenght)) {
-		TECO_SWAP(long, long_lenght, short_lenght)
+	if (abs(long_lenght) < abs(short_lenght)) {
+		TECO_SWAP(int, long_lenght, short_lenght)
 		plot_along_x = 0;
 	}
 
@@ -369,38 +371,38 @@ void teco_image_line(teco_image* image, unsigned char layers, char* characters, 
 
 	if (plot_along_x) {
 		float y = .5 * step_along_long;
-		for (long x = 0; x != long_lenght; x += step_along_long) {
-			if (teco_image_get_in_bounds(image, x1 + x, y1 + (long) y))
+		for (int x = 0; x != long_lenght; x += step_along_long) {
+			if (teco_image_get_in_bounds(image, x1 + x, y1 + (int) y))
 				TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
-					teco_image_set(image, layer, characters[char_index], x1 + x, y1 + (long) y);
+					teco_image_set(image, layer, characters[char_index], x1 + x, y1 + (int) y);
 			
 			y += step_along_short;
 		}
 	} else {
 		float x = .5 * step_along_long;
-		for (long y = 0; y != long_lenght; y += step_along_long) {
-			if (teco_image_get_in_bounds(image, x1 + (long) x, y1 + y))
+		for (int y = 0; y != long_lenght; y += step_along_long) {
+			if (teco_image_get_in_bounds(image, x1 + (int) x, y1 + y))
 				TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
-					teco_image_set(image, layer, characters[char_index], x1 + (long) x, y1 + y);
+					teco_image_set(image, layer, characters[char_index], x1 + (int) x, y1 + y);
 
 			x += step_along_short;
 		}
 	}
 }
 
-void teco_image_rect(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2) {
-	if (x1 > x2) TECO_SWAP(long, x1, x2)
+void teco_image_rect(teco_image* image, unsigned char layers, char* characters, int x1, int y1, int x2, int y2) {
+	if (x1 > x2) TECO_SWAP(int, x1, x2)
 
-	if (x1 >= image->width || x2 < 0) return;
+	if (x1 >= (long) image->width || x2 < 0) return;
 	
-	if (y1 > y2) TECO_SWAP(long, y1, y2)
+	if (y1 > y2) TECO_SWAP(int, y1, y2)
 	
-	if (y1 >= image->height || y2 < 0) return;
+	if (y1 >= (long) image->height || y2 < 0) return;
 
 	if (x1 < 0) x1 = 0;
-	if (x2 >= image->width) x2 = image->width - 1;
+	if (x2 >= (long) image->width) x2 = image->width - 1;
 	if (y1 < 0) y1 = 0;
-	if (y2 >= image->height) y2 = image->height - 1;
+	if (y2 >= (long) image->height) y2 = image->height - 1;
 	
 	TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 		for (unsigned y = y1; y <= y2; y++)
@@ -409,21 +411,21 @@ void teco_image_rect(teco_image* image, unsigned char layers, char* characters, 
 }
 
 // WARNING: awful algorithm implementation
-void teco_image_hrect(teco_image* image, unsigned char layers, char* characters, long x1, long y1, long x2, long y2) {
-	if (x1 > x2) TECO_SWAP(long, x1, x2)
+void teco_image_hrect(teco_image* image, unsigned char layers, char* characters, int x1, int y1, int x2, int y2) {
+	if (x1 > x2) TECO_SWAP(int, x1, x2)
 
-	if (x1 >= image->width || x2 < 0) return;
+	if (x1 >= (long) image->width || x2 < 0) return;
 	
-	if (y1 > y2) TECO_SWAP(long, y1, y2)
+	if (y1 > y2) TECO_SWAP(int, y1, y2)
 	
-	if (y1 >= image->height || y2 < 0) return;
+	if (y1 >= (long) image->height || y2 < 0) return;
 
 	char draw_top = 1, draw_bottom = 1, draw_left = 1, draw_right = 1;
 
 	if (x1 < 0) {draw_left = 0; x1 = 0;}
-	if (x2 >= image->width) {draw_right = 0; x2 = image->width - 1;}
+	if (x2 >= (long) image->width) {draw_right = 0; x2 = image->width - 1;}
 	if (y1 < 0) {draw_top = 0; y1 = 0;}
-	if (y2 >= image->height) {draw_bottom = 0; y2 = image->height - 1;}
+	if (y2 >= (long) image->height) {draw_bottom = 0; y2 = image->height - 1;}
 
 	if (draw_left) for (unsigned y = y1; y <= y2; ++y)
 		TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
@@ -443,16 +445,16 @@ void teco_image_hrect(teco_image* image, unsigned char layers, char* characters,
 }
 
 // WARNING: awful algorithm implementation
-void teco_image_circle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius) {
-	for (long i = 0; i <= radius; ++i) {
-		long max_j = sqrt(radius * radius - i * i) + .5;
+void teco_image_circle(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned radius) {
+	for (int i = 0; i <= radius; ++i) {
+		int max_j = sqrt(radius * radius - i * i) + .5;
 
 		// Draw solid part without mirroring to y
-		for (long j = 0; j <= max_j; ++j)
+		for (int j = 0; j <= max_j; ++j)
 			for (char im = -1; im < 3; im += 2) {
 				for (char jm = -1; jm < 3; jm += 2) {
-					long dx = x + im * i;
-					long dy = y + jm * j;
+					int dx = x + im * i;
+					int dy = y + jm * j;
 					if (teco_image_get_in_bounds(image, dx, dy))
 						TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 							teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -462,8 +464,8 @@ void teco_image_circle(teco_image* image, unsigned char layers, char* characters
 		// Draw outline without mirroring to x to fix shape
 		for (char im = -1; im < 3; im += 2) {
 			for (char jm = -1; jm < 3; jm += 2) {
-				long dx = x + im * max_j;
-				long dy = y + jm * i;
+				int dx = x + im * max_j;
+				int dy = y + jm * i;
 				if (teco_image_get_in_bounds(image, dx, dy))
 					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 						teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -473,14 +475,14 @@ void teco_image_circle(teco_image* image, unsigned char layers, char* characters
 }
 
 // WARNING: awful algorithm implementation
-void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned radius) {
-	for (long i = 0; i <= radius / TECO_SQRT_2 + .5; ++i) {
-		long j = sqrt(radius * radius - i * i) + .5;
+void teco_image_hcircle(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned radius) {
+	for (int i = 0; i <= radius / TECO_SQRT_2 + .5; ++i) {
+		int j = sqrt(radius * radius - i * i) + .5;
 
 		for (char im = -1; im < 3; im += 2) {
 			for (char jm = -1; jm < 3; jm += 2) {
-				long dx = x + im * i;
-				long dy = y + jm * j;
+				int dx = x + im * i;
+				int dy = y + jm * j;
 				if (teco_image_get_in_bounds(image, dx, dy))
 					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 						teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -496,16 +498,16 @@ void teco_image_hcircle(teco_image* image, unsigned char layers, char* character
 }
 
 // WARNING: awful algorithm implementation
-void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry) {
+void teco_image_elipse(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned rx, unsigned ry) {
 	// Draw solid part by walking along x
-	for (long i = 0; i <= rx; ++i) {
-		long max_j = sqrt(rx * rx - i * i) * ry / rx + .5;
+	for (int i = 0; i <= rx; ++i) {
+		int max_j = sqrt(rx * rx - i * i) * ry / rx + .5;
 
-		for (long j = 0; j <= max_j; ++j)
+		for (int j = 0; j <= max_j; ++j)
 			for (char im = -1; im < 3; im += 2) {
 				for (char jm = -1; jm < 3; jm += 2) {
-					long dx = x + im * i;
-					long dy = y + jm * j;
+					int dx = x + im * i;
+					int dy = y + jm * j;
 					if (teco_image_get_in_bounds(image, dx, dy))
 						TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 							teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -514,13 +516,13 @@ void teco_image_elipse(teco_image* image, unsigned char layers, char* characters
 	}
 	
 	// Draw outline by walking along y to fix shape
-	for (long i = 0; i <= ry; ++i) {
-		long j = sqrt(ry * ry - i * i) * rx / ry + .5;
+	for (int i = 0; i <= ry; ++i) {
+		int j = sqrt(ry * ry - i * i) * rx / ry + .5;
 
 		for (char im = -1; im < 3; im += 2) {
 			for (char jm = -1; jm < 3; jm += 2) {
-				long dx = x + im * j;
-				long dy = y + jm * i;
+				int dx = x + im * j;
+				int dy = y + jm * i;
 				if (teco_image_get_in_bounds(image, dx, dy))
 					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 						teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -530,14 +532,14 @@ void teco_image_elipse(teco_image* image, unsigned char layers, char* characters
 }
 
 // WARNING: awful algorithm implementation
-void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, long x, long y, unsigned rx, unsigned ry) {
-	for (long i = 0; i <= rx; ++i) {
-		long j = sqrt(rx * rx - i * i) * ry / rx + .5;
+void teco_image_helipse(teco_image* image, unsigned char layers, char* characters, int x, int y, unsigned rx, unsigned ry) {
+	for (int i = 0; i <= rx; ++i) {
+		int j = sqrt(rx * rx - i * i) * ry / rx + .5;
 
 		for (char im = -1; im < 3; im += 2) {
 			for (char jm = -1; jm < 3; jm += 2) {
-				long dx = x + im * i;
-				long dy = y + jm * j;
+				int dx = x + im * i;
+				int dy = y + jm * j;
 				if (teco_image_get_in_bounds(image, dx, dy))
 					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 						teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -545,13 +547,13 @@ void teco_image_helipse(teco_image* image, unsigned char layers, char* character
 		}
 	}
 	
-	for (long i = 0; i <= ry; ++i) {
-		long j = sqrt(ry * ry - i * i) * rx / ry + .5;
+	for (int i = 0; i <= ry; ++i) {
+		int j = sqrt(ry * ry - i * i) * rx / ry + .5;
 
 		for (char im = -1; im < 3; im += 2) {
 			for (char jm = -1; jm < 3; jm += 2) {
-				long dx = x + im * j;
-				long dy = y + jm * i;
+				int dx = x + im * j;
+				int dy = y + jm * i;
 				if (teco_image_get_in_bounds(image, dx, dy))
 					TECO_FOR_LAYERS_CHARS(layers, layer, char_index)
 						teco_image_set(image, layer, characters[char_index], dx, dy);
@@ -675,46 +677,46 @@ void teco_palette_get_color(teco_palette* palette, unsigned short index, unsigne
 	*blue = palette->colors[color_index + 2];
 }
 
-teco_bulb teco_bulb_create() {
-	teco_bulb bulb = {.size=0, .effects=NULL};
+teco_shader teco_shader_create() {
+	teco_shader shader = {.size=0, .effects=NULL};
 
 	for (unsigned short i = 0; i < 256; i++) {
-		bulb.indices[i] = 255;
+		shader.indices[i] = 255;
 	}
 
-	return bulb;
+	return shader;
 }
 
-void teco_bulb_delete(teco_bulb* bulb) {
-	free(bulb->effects);
+void teco_shader_delete(teco_shader* shader) {
+	free(shader->effects);
 
-	bulb->size = 0;
-	bulb->effects = NULL;
+	shader->size = 0;
+	shader->effects = NULL;
 }
 
-void teco_bulb_set(teco_bulb* bulb, char character, teco_effect effect) {
-	unsigned short index = teco_bulb_get_index(bulb, character);
+void teco_shader_set(teco_shader* shader, char character, teco_effect effect) {
+	unsigned short index = teco_shader_get_index(shader, character);
 
-	if (index == bulb->size) {
-		bulb->indices[(unsigned char) character] = bulb->size;
+	if (index == shader->size) {
+		shader->indices[(unsigned char) character] = shader->size;
 
-		++(bulb->size);
+		++(shader->size);
 
-		bulb->effects = realloc(bulb->effects, bulb->size * sizeof(teco_effect));
+		shader->effects = realloc(shader->effects, shader->size * sizeof(teco_effect));
 	}
 
-	bulb->effects[index] = effect;
+	shader->effects[index] = effect;
 }
 
-unsigned short teco_bulb_get_index(teco_bulb* bulb, char character) {
-	unsigned short index = bulb->indices[(unsigned char) character];
+unsigned short teco_shader_get_index(teco_shader* shader, char character) {
+	unsigned short index = shader->indices[(unsigned char) character];
 
-	if (index == 255) return bulb->size;
+	if (index == 255) return shader->size;
 	return index;
 }
 
-teco_effect teco_bulb_get_effect(teco_bulb* bulb, unsigned short index) {
-	return bulb->effects[index];
+teco_effect teco_shader_get_effect(teco_shader* shader, unsigned short index) {
+	return shader->effects[index];
 }
 
 teco_cache teco_cache_create() {
@@ -761,15 +763,15 @@ TECO_TEXTURE teco_cache_get_texture(teco_cache* cache, unsigned short index) {
 
 #if defined(TECO_SDL2)
 
-void teco_image_draw(teco_image* image, teco_palette* palette, teco_bulb* bulb, SDL_Renderer* renderer, teco_cache* cache, TECO_RECT draw_rect, TTF_Font* font, ...) {
-	unsigned symbol_width = draw_rect.w / image->width;
-	unsigned symbol_height = draw_rect.h / image->height;
+void teco_image_draw(teco_image* image, teco_palette* palette, teco_shader* shader, SDL_Renderer* renderer, teco_cache* cache, TECO_RECT draw_rect, TTF_Font* font, ...) {
+	float symbol_width = (float) draw_rect.w / image->width;
+	float symbol_height = (float) draw_rect.h / image->height;
 
 #elif defined(TECO_RAYLIB)
 
-void teco_image_draw(teco_image* image, teco_palette* palette, teco_bulb* bulb, teco_cache* cache, TECO_RECT draw_rect, Font font, ...) {
-	unsigned symbol_width = draw_rect.width / image->width;
-	unsigned symbol_height = draw_rect.height / image->height;
+void teco_image_draw(teco_image* image, teco_palette* palette, teco_shader* shader, teco_cache* cache, TECO_RECT draw_rect, Font font, ...) {
+	float symbol_width = draw_rect.width / image->width;
+	float symbol_height = draw_rect.height / image->height;
 
 #endif
 	
@@ -809,10 +811,10 @@ void teco_image_draw(teco_image* image, teco_palette* palette, teco_bulb* bulb, 
 					char effect_char = teco_image_get(image, TECO_E, x, y);
 		
 					if (effect_char != '\0') {
-						unsigned short effect_index = teco_bulb_get_index(bulb, effect_char);
+						unsigned short effect_index = teco_shader_get_index(shader, effect_char);
 		
-						if (effect_index != bulb->size) {
-							teco_effect effect = teco_bulb_get_effect(bulb, effect_index);
+						if (effect_index != shader->size) {
+							teco_effect effect = teco_shader_get_effect(shader, effect_index);
 		
 							float dx = 0, dy = 0, scale_x = 1, scale_y = 1;
 							

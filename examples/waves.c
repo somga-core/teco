@@ -92,8 +92,8 @@ int main() {
 	
 	teco_palette palette = teco_palette_import("examples/assets/core.tcp");
 		teco_cache cache = teco_cache_create();
-	teco_bulb bulb = teco_bulb_create();
-	teco_bulb_set(&bulb, '~', &effect_wave);
+	teco_shader shader = teco_shader_create();
+	teco_shader_set(&shader, '~', &effect_wave);
 	
 	// Generate dots for voronoi noise
 	srand(10);
@@ -128,7 +128,7 @@ int main() {
 			
 			voronoi_generate(&image, dots);
 			
-			teco_image_draw(&image, &palette, &bulb, &cache, window_rect, font, GetTime());
+			teco_image_draw(&image, &palette, &shader, &cache, window_rect, font, GetTime());
 		EndDrawing();
 	}
 
@@ -137,7 +137,7 @@ int main() {
 
 	teco_image_delete(&image);
 	teco_palette_delete(&palette);
-	teco_bulb_delete(&bulb);
+	teco_shader_delete(&shader);
 	teco_cache_delete(&cache);
 
 	CloseWindow();
